@@ -87,22 +87,22 @@ D35,D35,1N4148,mainboard-import-fps:DO35-10,top,PTH,,
 D36,D36,1N4148,mainboard-import-fps:DO35-10,top,PTH,,
 D37,D37,1N4148,mainboard-import-fps:DO35-10,top,PTH,,
 IC1,IC1,74126N,mainboard-import-fps:DIL14,top,PTH,,
-IC2,IC2,AT25P,mainboard-import-fps:DIL08_AT25,top,PTH,,
+IC2,IC2,25LC320A,mainboard-import-fps:DIL08_AT25,top,PTH,,"KiCad value AT25P; or AT25320, CAT25C33: 32 Kbit SPI EEPROM"
 IC3,IC3,MEGA162P,mainboard-import-fps:DIL40,top,PTH,,
 IC4,IC4,74HC595N,mainboard-import-fps:DIL16,top,PTH,,
 IC5,IC5,74HC595N,mainboard-import-fps:DIL16,top,PTH,,
 IC6,IC6,74HC595N,mainboard-import-fps:DIL16,top,PTH,,
 IC7,IC7,74HC595N,mainboard-import-fps:DIL16,top,PTH,,
 IC8,IC8,74HC595N,mainboard-import-fps:DIL16,top,PTH,,
-IC9,IC9,4174P,mainboard-import-fps:DIL16,top,PTH,,
-IC11,IC11,AN656N,mainboard-import-fps:DIL08,top,PTH,,
+IC9,IC9,74HC174,mainboard-import-fps:DIL16,top,PTH,,"KiCad value 4174P; or 74AC174, as on the original parts page"
+IC11,IC11,AN6562,mainboard-import-fps:DIL08,top,PTH,,KiCad value AN656N; LM358P also fits
 IC12,IC12,4066N,mainboard-import-fps:DIL14,top,PTH,,
-IC14,IC14,LA44140,mainboard-import-fps:SIP9,top,PTH,,
+IC14,IC14,LA4140,mainboard-import-fps:SIP9,top,PTH,,KiCad value LA44140
 IC16,IC16,74HC165N,mainboard-import-fps:DIL16,top,PTH,,
 IC17,IC17,74HC165N,mainboard-import-fps:DIL16,top,PTH,,
 IC18,IC18,74HC165N,mainboard-import-fps:DIL16,top,PTH,,
-IC15A0,IC15A,BA662'',mainboard-import-fps:SIP9,top,PTH,,silkscreen prints IC15A
-IC15B0,IC15B,BA6110,mainboard-import-fps:SIP9,top,PTH,,silkscreen prints IC15B
+IC15A0,IC15A,BA662,mainboard-import-fps:SIP9,top,PTH,yes,"silkscreen prints IC15A; KiCad value BA662''; alternative to IC15B with Q1-Q4: fit one arrangement, never both"
+IC15B0,IC15B,BA6110,mainboard-import-fps:SIP9,top,PTH,,silkscreen prints IC15B; leave off if IC15A is fitted
 J1,J1,J12MM,mainboard-import-fps:12,top,PTH,,
 J2,J2,J15MM,mainboard-import-fps:15,top,PTH,,
 J3,J3,MA12-'',mainboard-import-fps:MA12-1,top,PTH,,
@@ -150,10 +150,10 @@ LED37,LED37,LED5MM,mainboard-import-fps:LED5MM,bottom,PTH,,
 LED38,LED38,LED5MM,mainboard-import-fps:LED5MM,bottom,PTH,,
 LED39,LED39,LED5MM,mainboard-import-fps:LED5MM,bottom,PTH,,
 LED40,LED40,LED5MM,mainboard-import-fps:LED5MM,bottom,PTH,,
-Q1,Q1,2SA733P,mainboard-import-fps:TO92,top,PTH,,
-Q2,Q2,2SA733P,mainboard-import-fps:TO92,top,PTH,,
-Q3,Q3,2SC536F,mainboard-import-fps:2SC536F,top,PTH,,
-Q4,Q4,2SC536F,mainboard-import-fps:2SC536F,top,PTH,,
+Q1,Q1,2SA733P,mainboard-import-fps:TO92,top,PTH,,leave off if IC15A is fitted
+Q2,Q2,2SA733P,mainboard-import-fps:TO92,top,PTH,,leave off if IC15A is fitted
+Q3,Q3,2SC536F,mainboard-import-fps:2SC536F,top,PTH,,leave off if IC15A is fitted
+Q4,Q4,2SC536F,mainboard-import-fps:2SC536F,top,PTH,,leave off if IC15A is fitted
 Q5,Q5,2SC536F,mainboard-import-fps:2SC536F,top,PTH,,
 Q8,Q8,2SA733P,mainboard-import-fps:TO92,top,PTH,,
 Q9,Q9,2SA733P,mainboard-import-fps:TO92,top,PTH,,
@@ -247,7 +247,7 @@ R102,R102,100K,mainboard-import-fps:0207_5V,top,PTH,,
 R103,R103,220k,mainboard-import-fps:0207_5V,top,PTH,,
 R104,R104,2.2K,mainboard-import-fps:0207_5V,top,PTH,,
 R105,R105,10K,mainboard-import-fps:0207_5V,top,PTH,,
-R106,R106,27K,mainboard-import-fps:0207_5V,top,PTH,,
+R106,R106,24K 1%,mainboard-import-fps:0207_5V,top,PTH,,KiCad value 27K; as in the original kit: 27K can leave the VCO scale out of range
 R107,R107,2.2K,mainboard-import-fps:0207_5V,top,PTH,,
 R108,R108,2.2K,mainboard-import-fps:0207_5V,top,PTH,,
 R109,R109,10K,mainboard-import-fps:0207_5V,top,PTH,,
@@ -421,4 +421,4 @@ VR5,VR5,50K(A),mainboard-import-fps:EVU,bottom,PTH,,
 VR6,VR6,1M(A),mainboard-import-fps:ALPHADUAL,bottom,PTH,,
 VR7,VR7,50K(B),mainboard-import-fps:EVU,bottom,PTH,,
 VR8,VR8,50K(A),mainboard-import-fps:EVU,bottom,PTH,,
-XTL1,XTL1,2SC2021R,mainboard-import-fps:2SC2021,top,PTH,,
+XTL1,XTL1,16MHz ceramic resonator,mainboard-import-fps:2SC2021,top,PTH,,"KiCad value 2SC2021R; a transistor name, not a resonator"

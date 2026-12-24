@@ -38,7 +38,11 @@ for fp in B.GetFootprints():
                          net=p.GetNetname(), layers=sorted(n for n, L in LAYERS.items() if p.IsOnLayer(L)),
                          size=[mm(size.x), mm(size.y)], drill=[mm(drill.x), mm(drill.y)],
                          offset=[mm(p.GetOffset(pcbnew.F_Cu).x), mm(p.GetOffset(pcbnew.F_Cu).y)],
-                         angle=p.GetOrientation().AsDegrees(), ring=ring))
+                         angle=p.GetOrientation().AsDegrees(), ring=ring,
+                         # growth of each side of the opening over the pad, from the pad, footprint or board setting
+                         growth={**{n: [mm(p.GetSolderMaskExpansion(LAYERS[n]))] * 2 for n in ('F.Mask', 'B.Mask')},
+                                 **{n: [mm(v) for v in (p.GetSolderPasteMargin(LAYERS[n]).x, p.GetSolderPasteMargin(LAYERS[n]).y)]
+                                    for n in ('F.Paste', 'B.Paste')}}))
     footprints.append(dict(ref=fp.GetReference(), value=fp.GetValue(), footprint=fp.GetFPIDAsString(),
                            side='bottom' if fp.IsFlipped() else 'top', pos=xy(fp.GetPosition()),
                            pad_kinds=sorted(kinds),

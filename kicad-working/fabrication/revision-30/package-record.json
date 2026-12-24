@@ -78,8 +78,8 @@
      "sha256": "ec0e66a9e99f20c28581035a30dbd990507a07be8b23ff58901f918e65bdcd01"
     },
     "assembly/mainboard-bom.csv": {
-     "bytes": 23457,
-     "sha256": "224ce88a2df3953bbe475e12f16b5a121f20bc830fba724e4605bd1712eeeebc"
+     "bytes": 24028,
+     "sha256": "346f1b5527e9369d0794f13eb284347b57e57cd0632d096ef4bb47237dc3fd19"
     },
     "assembly/mainboard-positions.csv": {
      "bytes": 24963,
@@ -369,8 +369,8 @@
      "sha256": "889455a9d0cb32eab0846fcdde70415a6407321a2415404744f5fe38e2c2c953"
     },
     "assembly/ioboard-bom.csv": {
-     "bytes": 4469,
-     "sha256": "86a36b871366e1961a3172409724d5a1afe9c6cd0785a6794118901a0e1cac2e"
+     "bytes": 4624,
+     "sha256": "aa9c5e9c25de5b8479be95a81070fece98a4dd5c7743ffe7888792f4cfc66c75"
     },
     "assembly/ioboard-positions.csv": {
      "bytes": 4815,
@@ -751,5 +751,21 @@
    "kicad-working/ioboard/ioboard.kicad_pcb",
    "<temporary>/ioboard-extract.json"
   ]
- ]
+ ],
+ "bom_rebuilt": {
+  "command": "make_packages.py --bom-only",
+  "inputs": {
+   "mainboard": {
+    "mainboard.kicad_pcb": "bf9771ff84d806f45b6c3ef0b314c958b570bc19c4ba77fc2c3f858490cabdce",
+    "mainboard.kicad_sch": "0efa1fe1b758080e70d7094ac77b7270fede5579c34296d6fd9b5b692dd42ddb",
+    "mainboard.kicad_pro": "1fe6fe11d174d755abbf6ac575881657be11348839736655ab12cf5df14d7e40"
+   },
+   "ioboard": {
+    "ioboard.kicad_pcb": "ea9c726cf1f5ed60a5e4a91c12b001293151212898ae0af53c91a47ca4f4129b",
+    "ioboard.kicad_sch": "ac02aebe1b3f9be5f6d533f66759b7cfe373993c9bd4acb0106aa9464e051617",
+    "ioboard.kicad_pro": "a41d23814717e427e1f48fb12b8f6f76b34f754d6fdc44afc9eeaf274b82b967"
+   }
+  },
+  "note": "Only the two BOM files were rewritten. \"inputs\" at the top belongs to the Gerber export."
+ }
 }

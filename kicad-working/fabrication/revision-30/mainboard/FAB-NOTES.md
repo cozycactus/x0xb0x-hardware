@@ -6,7 +6,7 @@
 
 | Item | Value | Source |
 |---|---|---|
-| Size | 237.49 × 180.34 mm rectangle (job file: 237.744 × 180.594 mm, including the 0.127 mm outline stroke) | Edge.Cuts, one closed contour |
+| Size | 237.49 × 180.34 mm rectangle (job file: 237.744 × 180.594 mm, including the 0.254 mm outline stroke) | Edge.Cuts, one closed contour |
 | Layers | 2 copper (F.Cu, B.Cu) | board file, job file |
 | Thickness | 1.6 mm, FR-4 assumed | board file `(general (thickness 1.6))`, job file. The board has no stack-up section and the decoded Eagle 4.13 rules hold no layer setup, so material and copper weight are not recorded |
 | Copper | F.Cu: tracks and two GND pours (analog and digital, split by the original 1.14 mm moat); B.Cu: tracks only | |
@@ -17,9 +17,9 @@
 | Smallest drill | 0.390 mm (7 new vias), 0.600 mm (6 original vias); smallest pad drill 0.8128 mm; largest 3.302 mm | PCB |
 | Smallest annular ring | pads 0.254 mm (SIP9 short side, 1.408 mm pad on 0.9 mm drill); vias 0.203 mm (1.006 mm on 0.6 mm) | PCB |
 | Hole to copper / hole to hole / copper to edge | 0.458 / 0.881 / 0.500 mm. The hole-to-hole figure is a new via beside Q12's pad 3; it was 0.984 mm without the chips | KiCad DRC |
-| Solder mask | 1234 openings on top (1203 pads + 7 NPTH + 24 SMD pads) and 1210 on the bottom; vias tented. The SMD pads leave 0.26 mm of mask between them | mask Gerbers |
+| Solder mask | 1240 openings on top (1203 pads + 7 NPTH + 30 SMD pads) and 1210 on the bottom; vias tented. The SMD pads leave 0.26 mm of mask between them | mask Gerbers |
 | Paste | 30 openings on top, for the six SMD chips; bottom empty. Not needed if the chips are soldered by hand | paste Gerber |
-| Silkscreen | Both sides. Top 16668 strokes, bottom 5064. Most strokes are 0.127 mm; 981 are 0.1016 mm and 184 bottom strokes are 0.0508 mm | silk Gerbers |
+| Silkscreen | Both sides. Top 16805 strokes, bottom 5064. Most strokes are 0.127 mm; 981 are 0.1016 mm and 184 bottom strokes are 0.0508 mm | silk Gerbers |
 | Parts | 423 footprints: 349 top, 74 bottom (LEDs, switches and other panel-side parts), 7 of them mounting holes, 4 of them SOT-363 chips and 2 SC-59 chips | PCB |
 
 ## Package (`gerbers/`, zipped as `x0xb0x-mainboard-rev30-fabrication.zip`)
@@ -58,5 +58,5 @@ Every original pad, via, drill and pour outline, and all original silkscreen geo
 7. **Electrical test.** Ask for the fab's standard flying-probe test against its Gerber-extracted netlist. Do not send a KiCad netlist (see above).
 8. **Panelisation.** Not needed: order the board as its own design, at the fab's minimum quantity. If the fab offers to remove or place its order number, put it on the bottom side or omit it.
 9. **Assembly files.** For your own kit assembly. Four SOT-363 and two SC-59 chips are the only SMD parts, soldered by hand, so no stencil or assembly order is needed. Fit them before their neighbours (see `kicad-working/smd-sites/README.md`). Q12, Q21, Q22, Q26, Q28 and Q39 are marked do-not-place: fit each only instead of its chip, never both:
-   - `assembly/mainboard-bom.csv`: one row per reference. The silkscreen prints IC15A, IC15B, R100A and R100B for KiCad's IC15A0, IC15B0, R100A0 and R100B0; U$2–U$29 are the mounting holes.
+   - `assembly/mainboard-bom.csv`: one row per reference. Where the KiCad value is wrong or superseded, the Value column gives the part to fit and the Note column the KiCad value: IC2, IC9, IC11, IC14, IC15A, XTL1 and R106 (24K, not 27K). The VCA is either IC15B (BA6110) with Q1–Q4, or IC15A alone (BA662 or a clone), never both; the file marks IC15A as not placed. The silkscreen prints IC15A, IC15B, R100A and R100B for KiCad's IC15A0, IC15B0, R100A0 and R100B0; U$2–U$29 are the mounting holes.
    - `assembly/mainboard-positions.csv`: mm, Gerber orientation.

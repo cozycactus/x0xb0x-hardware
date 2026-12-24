@@ -99,12 +99,13 @@ row('Resistors', '1.5MEG 5% resistor', 1, 'R123', 'Generic', RES_FP,
     'MFR-25FBF52-1M5 is not stocked (Mouser lists it non-stocked). Alternative KOA Speer '
     'MF1/4DCT52R1504F, Mouser 4,068 in stock.',
     M + 'MFR-25FTE52-1M5 ; ' + MD + 'KOA-Speer/MF1-4DCT52R1504F')
-row('Resistors', '24K 1% resistor (BOM) / 27K on the PCB', 1, 'R106',
+row('Resistors', '24K 1% resistor (27K on the PCB)', 1, 'R106',
     'Generic; BOM PDF and parts page 24.0K 1%, PCB value 27K', RES_FP,
-    'YAGEO', 'MFR-25FBF52-24K (and MFR-25FBF52-27K)', 'Mouser 603-MFR-25FBF52-24K / -27K',
-    'Mouser 78,972 / 15,157 in stock', 'in stock', 'none',
-    'Value conflict recorded in docs/expanded-bom-crosscheck.json; buy both (cents) and decide at '
-    'assembly. Open question Q1.',
+    'YAGEO', 'MFR-25FBF52-24K', 'Mouser 603-MFR-25FBF52-24K',
+    'Mouser 78,972 in stock', 'in stock', 'none',
+    'Fit 24K, as in the original kit, not the 27K in the PCB value field. By calculation 1 V/octave needs '
+    '26.1-28.8K in R106 plus TM5 with the two 5% PTCs at their limits. 27K with TM5 starts at 27K, so it runs '
+    'out when the PTCs average more than 1.6% low; 24K with TM5 covers 24-29K. See Q1.',
     M + 'MFR-25FBF52-24K ; ' + BOM_PDF)
 
 # --------------------------------------------------------- PTC / trimmers / pots
@@ -332,8 +333,8 @@ row('Transistors', 'JFET on the board, in place of the 2SK30A at Q28 (O grade) a
     'CHECK SMD part: needs a 3-pin adapter wired S-G-D to the footprint',
     'On paper the 2SK208 is the 2SK30A in another package: Toshiba\'s 2SK208 sheet and the 2SK30A sheet (Tiger\'s copy of Toshiba\'s) '
     'give the same ratings, the same Idss grades, Vgs(off), |Yfs|, Ciss, Crss and noise figure. Not measured here. The sites sit beside '
-    'Q28 and Q39, whose holes stay. Through-hole option in those holes: QNHCHIP 2SK30A-Y/-GR (LCSC 960/1,140 in stock, clone brand, '
-    'measure Idss). midibox: the Y grade at Q39 matters most. 2N5457/J201 have different pinouts and Idss.',
+    'Q28 and Q39, whose holes stay. Through-hole option at Q39 only: QNHCHIP 2SK30A-Y (LCSC 960 in stock, clone brand, '
+    'measure Idss). Q28 needs the O grade, and LCSC lists that clone only as Y and GR. Toshiba marks the 2SK208 Not Recommended for New Design: buy spares. midibox: the Y grade at Q39 matters most. 2N5457/J201 have different pinouts and Idss.',
     M + '2SK208 ; https://forum.pedalpcb.com/goto/post?id=319954 ; ' + MIDIBOX + '?page=4 ; ' + LC + '2SK30A')
 row('Transistors', 'Dual NPN on the board, in place of the 2SC1583 at Q12 and Q26 and the 2SC2291 at Q22', 3, 'Q112 Q122 Q126',
     'Mitsubishi 2SC1583 at Q12 and Q26, 2SC2291 at Q22 ("Rare"); those SIP positions are do-not-place',
@@ -395,7 +396,7 @@ row('ICs', '25C33 SPI EEPROM, 32 Kbit', 1, 'IC2', 'CSI/onsemi CAT25C33P (parts p
     'DIL08_AT25: DIP-8, 25xxx SPI pinout', 'Microchip', '25LC320A-I/P', 'Mouser 579-25LC320A-I/P',
     'Mouser 841 in stock (25AA320A-I/P: 826)', 'substitute', 'none',
     'CAT25C33 no longer listed. 25LC320A is the same 4K x 8 SPI EEPROM in the standard 25xxx pinout; '
-    'check its write-page size against the firmware (open question Q7).', M + '25LC320A-I/P')
+    '32-byte page, 5 ms write and the same opcodes (Microchip DS21828E). The stock firmware writes single bytes, so it fits.', M + '25LC320A-I/P')
 row('ICs', 'ATmega162 microcontroller', 1, 'IC3', 'Atmel ATmega162-16PU (BOM PDF: -40PI)', 'DIL40 (600 mil)',
     'Microchip', 'ATMEGA162-16PU', 'Mouser 556-ATMEGA162-16PU', 'Mouser 390 in stock', 'in stock', 'none',
     'Blank part: needs the bootloader/firmware programmed over ISP.', MD + 'Microchip-Technology/ATMEGA162-16PU')
@@ -467,10 +468,10 @@ row('Connectors', '1/4" stereo jack', 3, 'MIXOUT MIXIN HEADPHONE', 'Neutrik/REAN
     'Original part active but backordered; -U ("Phone Connectors 1/4 STEREO JACK .322") is a variant.',
     M + 'NYS216', check_refs=False)
 row('Connectors', '1/8" jack', 2, 'CV GATE', 'CUI MJ-CP3536N (Digi-Key CP-3536N)',
-    'MJ-3536N: 3 slotted pads, 2.54 mm drill, 10.2 x 17.8 mm outline', 'Same Sky (CUI)', 'MJ-3536N',
+    'MJ-3536N: 3 round holes, 2.54 mm drill, 10.2 x 17.8 mm outline', 'Same Sky (CUI)', 'MJ-3536N',
     'Mouser 490-MJ-3536N', 'Mouser 8,441 in stock', 'in stock', 'none', '', M + 'MJ-3536N', check_refs=False)
 row('Connectors', '2.1mm power jack', 1, 'POWER', 'CUI PJ-202AH (Digi-Key CP-202A)',
-    'PJ-202AH: 3 slotted pads 2.8/3.2 mm', 'Same Sky (CUI)', 'PJ-202AH', 'Mouser (order by MPN)',
+    'PJ-202AH: 3 round holes, 2.8 and 3.2 mm drill', 'Same Sky (CUI)', 'PJ-202AH', 'Mouser (order by MPN)',
     'Mouser 4,007 in stock', 'in stock', 'none', '', MD + 'Same-Sky/PJ-202AH', check_refs=False)
 row('Connectors', 'USB type-B jack', 1, 'USB', 'Kobiconn 154-2442-E (Mouser)',
     'PN61729: signal pins 2.5 x 2.0 mm, board locks 12.19 mm apart (2.2 mm drill)', 'Amphenol FCI',
@@ -544,7 +545,7 @@ row('Mechanical - enclosure', 'ABS case', 1, '', 'PacTec PT-10', '-', 'PacTec',
     'PacTec lists only black and PC bone. The original kit case was fitted with Adafruit panels.',
     MD + 'PacTec/82404-501-000', check_refs=False)
 row('Mechanical - enclosure', 'Set of main and I/O panels', 1, '', 'Custom (Adafruit)', '-', '-',
-    'fabricated from kicad-working/panels', '', 'JLCPCB $22.30 main + $9.60 rear for 5 of each, before shipping. Both ZIPs uploaded, read 2026-11-05', 'custom', 'FR-4, black with white legends. Designed, not made or fitted: kicad-working/panels/README.md', 'FR-4 panels drawn from the original DXFs.', PARTS_PAGE + ' ; kicad-working/panels/README.md',
+    'fabricated from kicad-working/panels', '', 'JLCPCB $22.30 main + $9.60 rear for 5 of each, before shipping. Both ZIPs uploaded, read 2026-11-05; the rear panel\'s CV and GATE holes are wider since then', 'custom', 'FR-4, black with white legends. Designed, not made or fitted: kicad-working/panels/README.md', 'FR-4 panels drawn from the original DXFs.', PARTS_PAGE + ' ; kicad-working/panels/README.md',
     check_refs=False)
 row('Mechanical - enclosure', 'Set of main and I/O PCBs', 1, '', 'Custom (Adafruit)', '-', '-',
     'fabricated from kicad-working/fabrication/revision-30', '',
@@ -653,7 +654,7 @@ _ESK = {46: ('80-ESK105M050AC3AA', '37,659', '0.16', '22,500'), 47: ('80-ESK225M
 ESK_NOTE = ' Farnell marked this No Longer Manufactured on 2026-10-17; Mouser shows no such mark on 2026-11-05.'
 _FOOTPRINT_CHECK = ' Not compared with the board footprint: see check 5.'
 _REFRESH = {
-    25: dict(availability='Mouser 78,937 / 13,839 at $0.10' + READ),
+    25: dict(availability=_stock('78,937', '0.10')),
     26: dict(proposed_mfr='TE Connectivity', proposed_mpn='LT7330002A1K0JTE (LT73, 3000, 1K0, 5%, SMD)',
              distributor_pn='Mouser 279-LT7330002A1K0JTE',
              availability='Mouser 3,645 at $1.22, End of Life. ERA-S33J102V (667-ERA-S33J102V): Restricted Availability, '
@@ -735,7 +736,7 @@ for _line, _v in _RESISTORS.items():
 for _line, (_dpn, *_v) in _SIMPLE.items():
     ROWS[_line - 1].update(distributor_pn=_dpn, availability=_stock(*_v))
 for _line, (_dpn, *_v) in _ESK.items():
-    ROWS[_line - 1].update(distributor_pn='Mouser ' + _dpn, availability=_stock(*_v), status='in stock')
+    ROWS[_line - 1].update(distributor_pn='Mouser ' + _dpn, availability=_stock(*_v), status='in stock (EOL)')
     ROWS[_line - 1]['notes'] = (ROWS[_line - 1]['notes'] + ESK_NOTE).strip()
 for _line, _v in _REFRESH.items():
     ROWS[_line - 1].update(_v)

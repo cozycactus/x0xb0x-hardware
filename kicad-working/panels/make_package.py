@@ -5,6 +5,7 @@
 Geometry is checked from the exported Gerber and drill files, not from the generator. The boards are only read.
 Previews need Pillow, so run it with the Python of ../../../x0xb0x-si-emc/.venv, or any other that has Pillow:
   python -I make_package.py
+An export that differs from the files already here only in its dates leaves them, and the ZIP's hash, unchanged.
 """
 import hashlib
 import json
@@ -13,12 +14,16 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import zipfile
 from collections import Counter
 from pathlib import Path
 
 from PIL import Image, ImageDraw
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from make_panels import REVISION  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 WORK = HERE.parent
@@ -45,7 +50,9 @@ ROUND_FITS = [
     (['VR2', 'VR3', 'VR5', 'VR7', 'VR8', 'VR4', 'VR6'], 'pot sleeve', 9.0, 0.0, 'model record, largest sleeve of the pots'),
     (['U$2', 'U$27', 'U$28', 'U$24', 'U$23', 'U$25', 'U$29'], '4-40 screw', 2.845, 0.2455, 'ASME thread size; offset from the board alignment record'),
     (['HEADPHONE0', 'MIXIN0', 'MIXOUT0'], 'NYS216 nose', 11.0, 0.082, 'REAN drawing: M11; offset from the rear datum record'),
-    (['CV0', 'GATE0'], 'MJ-3536N bushing', 6.0, 0.166, 'CUI drawing, model record; offset from the rear datum record'),
+    # 0.166 is the axis height against the DXF hole; the drawing lets the axis move 0.2 up or down and 0.2 sideways
+    (['CV0', 'GATE0'], 'MJ-3536N bushing', 6.3, round(math.hypot(0.166 + 0.2, 0.2), 3),
+     'Same Sky drawing 2024-09-12: 6.0 +/-0.3, axis 5.50 +/-0.20 up and 5.00 +/-0.20 across; offset from the rear datum record'),
     (['DIN1', 'DIN2', 'DIN3', 'DIN4'], 'SDS-50J shell', 14.2, 0.018, 'CUI drawing, rear seating record'),
 ]
 # Rectangular cuts: (references, part, width, height, clearance in the DXF left, bottom, offset, source)
@@ -225,12 +232,17 @@ def preview(name, silk, circles, drills, cuts, outer, back=False):
     im.save(HERE / 'previews' / f'{name}-{"back" if back else "front"}.png', dpi=(300, 300), optimize=True)
 
 
+def undated(folder):
+    """The exported files without the dates KiCad writes into them."""
+    date = r'\d{4}-\d\d-\d\d[T ]\d\d:\d\d:\d\d(?:[+-]\d\d:?\d\d)?'
+    return {p.name: re.sub(date, '', p.read_text()) for p in folder.iterdir()}
+
+
 def package(name, record):
     pcb = f'{name}/{name}.kicad_pcb'
     out = HERE / 'fabrication' / name
-    g = out / 'gerbers'
-    if g.exists():
-        shutil.rmtree(g)
+    kept, g = out / 'gerbers', out / 'export'
+    shutil.rmtree(g, ignore_errors=True)
     g.mkdir(parents=True)
     with tempfile.TemporaryDirectory() as tmp:
         report = Path(tmp) / 'drc.json'
@@ -241,6 +253,12 @@ def package(name, record):
     run('pcb', 'export', 'gerbers', '--no-protel-ext', '--layers', LAYERS, '-o', f'{g}/', pcb)
     run('pcb', 'export', 'drill', '--format', 'excellon', '--excellon-separate-th', '--excellon-units', 'mm', '--generate-report',
         '--report-path', g / f'{name}-drill-report.txt', '-o', f'{g}/', pcb)
+    if kept.exists() and undated(kept) == undated(g):
+        shutil.rmtree(g)
+    else:
+        shutil.rmtree(kept, ignore_errors=True)
+        g.rename(kept)
+    g = kept
     # Read the exports back
     edge_seg, edge_arc = read_gerber(g / f'{name}-Edge_Cuts.gbr', name)
     silk, _ = read_gerber(g / f'{name}-F_Silkscreen.gbr', name)
@@ -310,12 +328,15 @@ def package(name, record):
     record['copper_mm2_each_side'] = round(copper, 1)
     # Package
     names = sorted(p.name for p in g.iterdir())
-    with zipfile.ZipFile(out / f'x0xb0x-{name}-rev1-fabrication.zip', 'w', zipfile.ZIP_DEFLATED) as z:
+    package_zip = out / f'x0xb0x-{name}-rev{REVISION[name]}-fabrication.zip'
+    for old in out.glob(f'x0xb0x-{name}-rev*-fabrication.zip'):
+        old.unlink()  # a ZIP of an earlier panel revision must not be ordered by mistake
+    with zipfile.ZipFile(package_zip, 'w', zipfile.ZIP_DEFLATED) as z:
         for fname in names:
             z.writestr(zipfile.ZipInfo(fname, (2026, 11, 5, 0, 0, 0)), (g / fname).read_bytes(), zipfile.ZIP_DEFLATED)
     needed = {f'{name}-{layer}.gbr' for layer in ('F_Cu', 'B_Cu', 'F_Mask', 'B_Mask', 'F_Silkscreen', 'B_Silkscreen', 'Edge_Cuts')}
     check(f'{name}: ZIP holds all seven layers', needed <= set(names), files=len(names))
-    record['zip_sha256'] = sha(out / f'x0xb0x-{name}-rev1-fabrication.zip')
+    record['zip_sha256'] = sha(package_zip)
     preview(name, silk, circles, drills, cuts, outer)
     preview(name, back_silk, circles, drills, cuts, outer, back=True)
     return dict(diameters=diameters, routed=routed, circles=circles, drills=drills, cuts=cuts, silk=silk, grown=grown, outer=outer)

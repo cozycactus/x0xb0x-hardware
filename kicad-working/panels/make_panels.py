@@ -22,7 +22,7 @@ WORDS = {row['id']: row['text'] for row in json.loads((SOURCE / 'source-review/o
 NS = uuid.UUID('2f9a6a0e-7b43-4f0e-8a51-3d3f6c1b7e21')
 LIB = 'x0xb0x-panel'
 ORIGIN = dict(mainpanel=(20.0, 190.0), iopanel=(20.0, 90.0))
-REVISION = 1
+REVISION = dict(mainpanel=1, iopanel=2)  # rear panel 2: wider CV and GATE holes
 
 # Drills stop below this size; JLCPCB routes anything larger, so those holes go on Edge.Cuts
 MAX_DRILL = 6.3
@@ -31,7 +31,7 @@ BIG, MEDIUM, SMALL = 2.2, 2.0, 1.5
 LINE = {BIG: 0.22, MEDIUM: 0.2, SMALL: 0.17}
 
 # Diameters different from the DXF, by reference. Reasons: README.md
-WIDER_HOLES = {**{f'LED{n}': 5.4 for n in range(1, 41)}, 'S1': 6.6, 'CV0': 6.8, 'GATE0': 6.8}
+WIDER_HOLES = {**{f'LED{n}': 5.4 for n in range(1, 41)}, 'S1': 6.6, 'CV0': 7.4, 'GATE0': 7.4}
 # Growth of each side of a cut (left, right, bottom, top). Reasons: README.md
 WIDER_CUTS = {**{f'S{n}': (0.1, 0.1, 0.1, 0.1) for n in range(5, 28)}, 'USB0': (0.3, 0.3, 0.4, 0.3), 'POWER0': (0.3, 0.3, 0.4, 0.3)}
 
@@ -282,7 +282,7 @@ def build(name, labels, title, credit_at):
     rings(b, panel)
     labels(b, features(panel))
     x, y = credit_at
-    b.text(x, y + 3, f'{title} - FR-4 panel revision {REVISION}', SMALL, layer='B.SilkS', mirror=True)
+    b.text(x, y + 3, f'{title} - FR-4 panel revision {REVISION[name]}', SMALL, layer='B.SilkS', mirror=True)
     b.text(x, y, 'Panel drawing (c) Limor Fried and Adafruit Industries, MIT license', SMALL, layer='B.SilkS', mirror=True)
     d = HERE / name
     d.mkdir(exist_ok=True)

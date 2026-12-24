@@ -12,15 +12,17 @@ The two panels of the PT-10 case, drawn as KiCad boards so a PCB fab can make th
 
 | | Main panel | Rear panel |
 |---|---|---|
-| Upload | `fabrication/mainpanel/x0xb0x-mainpanel-rev1-fabrication.zip` | `fabrication/iopanel/x0xb0x-iopanel-rev1-fabrication.zip` |
+| Upload | `fabrication/mainpanel/x0xb0x-mainpanel-rev1-fabrication.zip` | `fabrication/iopanel/x0xb0x-iopanel-rev2-fabrication.zip` |
 | Size | 232.41 x 163.27 mm | 217.93 x 52.58 mm |
 | Holes | 47 drilled, 11 routed | 9 routed |
 | Rectangular cuts | 23 | 2 |
 | JLCPCB, 5 pieces, before shipping | $22.30 | $9.60 |
 
+The rear panel is at revision 2: its CV and GATE holes went from 6.80 to 7.40 mm on 2026-12-24. Don't order a revision 1 rear panel. The main panel is still revision 1.
+
 The ZIPs aren't in Git, like every ZIP here. `make_package.py` rebuilds them, and `verification.json` holds the hashes of the current pair.
 
-Both ZIPs were uploaded to JLCPCB's quote page on 2026-11-05, and it read each as a 2-layer board of the right size. Those uploads came from the export just before the current one, with the same geometry. The price held with black mask and Remove Mark on the main panel. Nothing was put in a cart. The page reads files automatically, and an engineer reviews them only after an order.
+Both panels were uploaded to JLCPCB's quote page on 2026-11-05, and it read each as a 2-layer board of the right size. The main panel had the same geometry as now; the rear panel was revision 1, with the smaller CV and GATE holes, so upload revision 2 again. The price held with black mask and Remove Mark on the main panel. Nothing was put in a cart. The page reads files automatically, and an engineer reviews them only after an order.
 
 Settings to choose:
 
@@ -37,7 +39,7 @@ Holes and cuts come from `../visualization/blender-case-revision-7/panels/origin
 |---|---|---|---|
 | 40 LED holes | 5.08 mm | 5.40 mm | The WP7113ID lens is 5 mm +/-0.25, so a 5.08 mm hole can be too small. The 5.9 mm flange (5.65 mm at its smallest) still can't pass the largest hole, 5.53 mm |
 | S1 toggle hole | 6.35 mm | 6.60 mm | Routed holes are +/-0.2 mm and the bushing can need 6.2 mm |
-| CV, GATE holes | 6.35 mm | 6.80 mm | The MJ-3536N axis sits 0.166 mm off the hole centre, leaving 0.009 mm in the DXF |
+| CV, GATE holes | 6.35 mm | 7.40 mm | The MJ-3536N axis sits 0.166 mm off the hole centre, leaving 0.009 mm in the DXF. The jack's drawing also allows the 6.0 mm bushing +/-0.3 mm and its axis +/-0.2 mm both ways. The jack has no nut, and its 10 x 10 mm face covers the hole from behind, even at the worst tolerances |
 | 23 button cuts | 6.35 x 12.7 mm | 6.55 x 12.9 mm | Non-plated slots are +/-0.2 mm and the buttons are up to 0.092 mm off centre, which could pinch a 5.9 mm cap |
 | USB, power cuts | bottom edge on the jack body | 0.3 mm wider each side, 0.4 mm lower | The DXF bottom edge is exactly at the board surface, so no clearance is left |
 | All rectangular cuts | square corners | 0.5 mm radius | JLCPCB doesn't make square-cornered cuts. The 0.5 mm is my choice; the page gives no radius |
@@ -57,10 +59,10 @@ From `verification.json`. "Worst" takes the largest part, the smallest hole and 
 | Pot sleeve | 9.35 | 9.0 | 0 | 0.17 | 0.07 |
 | 4-40 screw | 3.45 | 2.845 | 0.2455 | 0.06 | 0.02 |
 | 1/4 in jack nose, NYS216 | 11.81 | 11.0 | 0.082 | 0.32 | 0.22 |
-| 1/8 in jack bushing, MJ-3536N | 6.80 | 6.0 | 0.166 | 0.23 | 0.13 |
+| 1/8 in jack bushing, MJ-3536N | 7.40 | 6.3 | 0.417 | 0.13 | 0.03 |
 | DIN shell, SDS-50J | 17.14 | 14.2 | 0.018 | 1.46 | 1.36 |
 
-- The LED and screw margins are the tightest. The 0.2455 mm screw offset is in the original drawing and applies to four of the seven mounts; standoffs can also float in the board's 3.302 mm holes.
+- The screw, 1/8 in jack and LED margins are the tightest. The jack's offset is 0.166 mm in the drawings plus 0.2 mm of axis tolerance up and across. For the other round jacks the axis tolerance is not included; their margins are 0.22 mm or more. The 0.2455 mm screw offset is in the original drawing and applies to four of the seven mounts; standoffs can also float in the board's 3.302 mm holes.
 - Button caps, 12.1 x 5.9 mm: worst 0.13 mm on the short side and 0.21 mm on the long side. The cap's square corner clears the 0.5 mm radius.
 - USB and power bodies: worst 0.43 mm at the sides, 0.20 mm at the bottom, 0.78 mm or more at the top.
 - The outer size has 0.2 mm or more to spare per axis in PacTec's top-panel recess (232.81 x 163.73 mm), with the outline +/-0.2 mm.
@@ -143,7 +145,7 @@ The flex model, then its cross-check (about 5 and 7 minutes; the second needs Fr
 ../x0xb0x-si-emc/.venv/bin/python -I kicad-working/panels/flex_ccx.py
 ```
 
-Each export stamps its date into the Gerbers, so a fresh run changes the hashes without changing the geometry. The run on 2026-11-05 passed all 31 checks with KiCad 10.0.7: DRC, outline and every hole and cut against the DXF, read from the exported files; silkscreen at least 0.3 mm clear of edges; every word against the label map; copper limited to the rings; LEDs, controls, mounts and jacks against the KiCad 30 boards; all parts clear at worst tolerance.
+An export that differs only in its dates leaves the files and hashes as they are. The run on 2026-12-24 passed all 31 checks with KiCad 10.0.7: DRC, outline and every hole and cut against the DXF, read from the exported files; silkscreen at least 0.3 mm clear of edges; every word against the label map; copper limited to the rings; LEDs, controls, mounts and jacks against the KiCad 30 boards; all parts clear at worst tolerance.
 
 ## License
 

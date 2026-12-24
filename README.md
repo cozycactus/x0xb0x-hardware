@@ -106,7 +106,7 @@ The LED height uses the BOM's named STD240B 0.24-inch spacer. An older assembly 
 
 Twelve reusable checks are included:
 
-- `python3 scripts/verify_project.py` checks file hashes, the 375 current KiCad project files, original Eagle sources and saved Blender scene.
+- `python3 scripts/verify_project.py` checks file hashes, the 379 current KiCad project files, original Eagle sources and saved Blender scene.
 - `python3 scripts/verify_kicad_dependencies.py` checks that symbols, footprints and all 497 placed models, the six do-not-place parts among them, resolve inside the checkout, without global KiCad libraries. Both Python checks accept `--root PATH` and require Python 3.9 or later.
 - `scripts/verify_blender_scene.py` runs inside native Blender and checks embedded components, complete LED assemblies, cap attachment across views and external file dependencies. See the opening instructions for the command, including the required failure exit-code option.
 - `scripts/verify_rear_openings.py` runs inside native Blender and checks the actual rear mating passages for scene geometry that covers them. It accounts for intentional contacts and recessed inserts.

@@ -12,6 +12,10 @@ Each <board>/gerbers/ folder is then zipped (fixed timestamps, sorted names) to
 <board>/x0xb0x-<board>-rev<N>-fabrication.zip; ZIPs are excluded from Git and are
 reproduced byte for byte from the tracked files by this script's zip step alone:
   make_packages.py --zip-only
+Some value fields in the KiCad schematics are wrong or superseded. The BOM corrects them (BUILD
+below) and says so in its Note column; the KiCad files keep the original values. To rebuild the
+BOMs alone, leaving the Gerbers, drills and ZIPs untouched:
+  make_packages.py --bom-only
 package-record.json records the commands, inputs, file hashes and kicad-cli statistics.
 Run from the repository root:  python3 -I kicad-working/fabrication/revision-<N>/make_packages.py
 """
@@ -36,6 +40,29 @@ BOARDS = ('mainboard', 'ioboard')
 REV = int(HERE.name.split('-')[-1])
 ZIP_TIME = (2026, 10, 17, 0, 0, 0)
 sha = lambda p: hashlib.sha256(Path(p).read_bytes()).hexdigest()  # noqa: E731
+
+# Reference: (KiCad value, value to build with, reason). See parts/x0xb0x-parts-order.md
+BUILD = {
+    'mainboard': {
+        'IC2': ('AT25P', '25LC320A', 'or AT25320, CAT25C33: 32 Kbit SPI EEPROM'),
+        'IC9': ('4174P', '74HC174', 'or 74AC174, as on the original parts page'),
+        'IC11': ('AN656N', 'AN6562', 'LM358P also fits'),
+        'IC14': ('LA44140', 'LA4140', ''),
+        'IC15A0': ("BA662''", 'BA662', ''),
+        'XTL1': ('2SC2021R', '16MHz ceramic resonator', 'a transistor name, not a resonator'),
+        'R106': ('27K', '24K 1%', 'as in the original kit: 27K can leave the VCO scale out of range'),
+    },
+    'ioboard': {
+        'IC23': ('AN656N', 'AN6562', 'LM358P also fits'),
+        'IC25': ('FT232', 'FT232BL', 'or FT232BM; FT232R and FT232RL are not pin-compatible'),
+        'R16': ('100', '150', "owner's choice, 2026-11-05"),
+    },
+}
+# The VCA is either BA6110 at IC15B with Q1-Q4, or BA662 (or a clone) at IC15A alone
+ALTERNATIVE = {'mainboard': {
+    'IC15A0': ('yes', 'alternative to IC15B with Q1-Q4: fit one arrangement, never both'),
+    **{r: ('', 'leave off if IC15A is fitted') for r in ('IC15B0', 'Q1', 'Q2', 'Q3', 'Q4')},
+}, 'ioboard': {}}
 
 
 def zip_name(b):
@@ -86,9 +113,21 @@ def bom_rows(b, extract, sch_csv):
             notes.append('mounting hole, nothing to fit')
         if printed and not fp['reference_visible']:
             notes.append(f'silkscreen prints {printed[0]}')
+        value, dnp = (s or {}).get('Value', fp['value']), 'yes' if fp['dnp'] or (s and s['DNP']) else ''
+        if fp['ref'] in BUILD[b]:
+            old, new, why = BUILD[b][fp['ref']]
+            assert value == old, (fp['ref'], value, old)
+            value = new
+            notes.append(f'KiCad value {old}' + (f'; {why}' if why else ''))
+        if fp['ref'] in ALTERNATIVE[b]:
+            left_out, why = ALTERNATIVE[b][fp['ref']]
+            dnp = dnp or left_out
+            notes.append(why)
         rows.append(dict(Reference=fp['ref'], Printed=printed[0] if printed and not fp['reference_visible'] else fp['ref'],
-                         Value=(s or {}).get('Value', fp['value']), Footprint=fp['footprint'], Side=fp['side'],
-                         Mount=mount, DNP='yes' if fp['dnp'] or (s and s['DNP']) else '', Note='; '.join(notes)))
+                         Value=value, Footprint=fp['footprint'], Side=fp['side'],
+                         Mount=mount, DNP=dnp, Note='; '.join(notes)))
+    absent = (set(BUILD[b]) | set(ALTERNATIVE[b])) - {f['ref'] for f in extract['footprints']}
+    assert not absent, f'{b}: corrections for parts that are not on this board: {sorted(absent)}'
     missing = sorted(set(sch) - {f['ref'] for f in extract['footprints']})
     for ref in missing:
         rows.append(dict(Reference=ref, Printed='', Value=sch[ref]['Value'], Footprint=sch[ref]['Footprint'],
@@ -96,10 +135,39 @@ def bom_rows(b, extract, sch_csv):
     return rows, missing
 
 
+def write_bom(b):
+    pcb, sch = WORK / b / f'{b}.kicad_pcb', WORK / b / f'{b}.kicad_sch'
+    cmds = [run([CLI, 'sch', 'export', 'bom', '--fields', 'Reference,Value,Footprint,${DNP}',
+                 '--labels', 'Refs,Value,Footprint,DNP', '--ref-range-delimiter', '',
+                 '-o', tmp / f'{b}-sch-bom.csv', sch]),
+            run([PY, '-I', HERE / 'extract_board.py', pcb, tmp / f'{b}-extract.json'])]
+    rows, sch_only = bom_rows(b, json.loads((tmp / f'{b}-extract.json').read_text()), tmp / f'{b}-sch-bom.csv')
+    with open(HERE / b / 'assembly' / f'{b}-bom.csv', 'w', newline='') as f:
+        w = csv.DictWriter(f, fieldnames=list(rows[0]), lineterminator='\n')
+        w.writeheader()
+        w.writerows(rows)
+    return cmds, dict(rows=len(rows), schematic_only=sch_only,
+                      pcb_only=[r['Reference'] for r in rows if r['Note'].startswith('PCB only')])
+
+
+if '--bom-only' in sys.argv:
+    record = json.loads((HERE / 'package-record.json').read_text())
+    for b in BOARDS:
+        assert record['inputs'][b][f'{b}.kicad_pcb'] == inputs[b][f'{b}.kicad_pcb'], f'{b}: the board changed since the export'
+        record['boards'][b]['bom'] = write_bom(b)[1]
+        name = f'assembly/{b}-bom.csv'
+        record['boards'][b]['files'][name] = dict(bytes=(HERE / b / name).stat().st_size, sha256=sha(HERE / b / name))
+    record['bom_rebuilt'] = dict(command='make_packages.py --bom-only', inputs=inputs,
+                                 note='Only the two BOM files were rewritten. "inputs" at the top belongs to the Gerber export.')
+    (HERE / 'package-record.json').write_text(json.dumps(record, indent=1) + '\n')
+    shutil.rmtree(tmp)
+    print(json.dumps({b: record['boards'][b]['bom']['rows'] for b in BOARDS}))
+    raise SystemExit(0)
+
 commands, record = [], dict(schema=1, KiCad_revision=REV, kicad_cli=None, inputs=inputs, boards={})
 record['kicad_cli'] = subprocess.check_output([CLI, '--version'], text=True, env=env).strip()
 for b in BOARDS:
-    pcb, sch = WORK / b / f'{b}.kicad_pcb', WORK / b / f'{b}.kicad_sch'
+    pcb = WORK / b / f'{b}.kicad_pcb'
     gerbers, assembly = HERE / b / 'gerbers', HERE / b / 'assembly'
     for d in (gerbers, assembly):
         if d.exists():
@@ -113,22 +181,13 @@ for b in BOARDS:
                          '-o', assembly / f'{b}-positions.csv', pcb]))
     commands.append(run([CLI, 'pcb', 'export', 'stats', '--format', 'json', '--units', 'mm',
                          '-o', tmp / f'{b}-stats.json', pcb]))
-    commands.append(run([CLI, 'sch', 'export', 'bom', '--fields', 'Reference,Value,Footprint,${DNP}',
-                         '--labels', 'Refs,Value,Footprint,DNP', '--ref-range-delimiter', '',
-                         '-o', tmp / f'{b}-sch-bom.csv', sch]))
-    commands.append(run([PY, '-I', HERE / 'extract_board.py', pcb, tmp / f'{b}-extract.json']))
-    extract = json.loads((tmp / f'{b}-extract.json').read_text())
-    rows, sch_only = bom_rows(b, extract, tmp / f'{b}-sch-bom.csv')
-    with open(assembly / f'{b}-bom.csv', 'w', newline='') as f:
-        w = csv.DictWriter(f, fieldnames=list(rows[0]), lineterminator='\n')
-        w.writeheader()
-        w.writerows(rows)
+    cmds, bom = write_bom(b)
+    commands += cmds
     stats = json.loads((tmp / f'{b}-stats.json').read_text())
     files = {str(p.relative_to(HERE / b)): dict(bytes=p.stat().st_size, sha256=sha(p))
              for d in (gerbers, assembly) for p in sorted(d.iterdir())}
     record['boards'][b] = dict(files=files, zip=write_zip(b), kicad_cli_stats=stats,
-                               bom=dict(rows=len(rows), schematic_only=sch_only,
-                                        pcb_only=[r['Reference'] for r in rows if r['Note'].startswith('PCB only')]))
+                               bom=bom)
 record['commands'] = commands
 after = {b: {f'{b}.kicad_pcb': sha(WORK / b / f'{b}.kicad_pcb'), f'{b}.kicad_sch': sha(WORK / b / f'{b}.kicad_sch'),
              f'{b}.kicad_pro': sha(WORK / b / f'{b}.kicad_pro')} for b in BOARDS}
