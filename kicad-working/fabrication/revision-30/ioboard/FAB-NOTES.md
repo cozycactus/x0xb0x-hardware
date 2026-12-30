@@ -62,5 +62,5 @@ The saved pour fill differs from a fresh KiCad refill by about 1.9 mm² in two p
 9. **Panelisation.** Not needed: order the board as its own design, separately from the mainboard.
 
 Assembly files:
-- `assembly/ioboard-bom.csv`: one row per reference. The silkscreen prints CV, GATE, POWER, USB, MIXOUT, MIXIN and HEADPHONE for the KiCad references ending in 0.
+- `assembly/ioboard-bom.csv`: one row per reference. Where the KiCad value is wrong or superseded, the Value column gives the part to fit and the Note column the KiCad value: IC23, IC25 and R16 (150 ohm, the owner's choice). The silkscreen prints CV, GATE, POWER, USB, MIXOUT, MIXIN and HEADPHONE for the KiCad references ending in 0.
 - `assembly/ioboard-positions.csv`: mm, Gerber orientation.

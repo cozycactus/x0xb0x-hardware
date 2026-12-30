@@ -7,17 +7,20 @@
    position, net and aperture; vias; every track and arc (ends, width, net); zone fill area
    per net; mask and paste openings; drills (PTH and NPTH, position and size); outline
    contours; silkscreen widths and extent.  The Gerber job file must describe the board.
+   Mask and paste openings are compared by position and by size.
 2. gerbv (an independent reader) re-exports every file; its output must carry the same
    flashes, draws, regions and drill hits.  gerbv also renders top and bottom previews.
 3. The Gerber/drill files must have the byte sizes of the export that this revision's
    fabrication comparison compared object by object with the original Eagle boards, the
    copper should be unchanged when kicad-cli checks and refills the zones, and KiCad's DRC
-   of the copper as saved (no refill) must find no copper violation.
+   of the copper as saved (no refill) must find no copper violation and no open connection
+   but the ones the wiring between the boards closes (EXPECTED_OPEN).
 4. Minimum copper clearance, hole clearance, hole-to-hole and copper-to-edge distances are
    measured with KiCad's DRC on temporary copies whose rules are raised until fewer than
    199 (KiCad's per-type report limit) violations remain; track widths, drills and annular
    rings come from the PCB.
 Writes verification.json and the previews next to this script; the PCB files are only read.
+Exits with status 1 if any check but an advisory one fails.
 Run from the repository root:  python3 -I kicad-working/fabrication/revision-<N>/verify_packages.py
 """
 import collections
@@ -78,6 +81,11 @@ def ap_dims(g, ap):
         return ('C', a['params'][0], a['params'][0])
     if a['shape'] in ('R', 'O'):
         return (a['shape'], a['params'][0], a['params'][1])
+    if a['shape'] == 'RoundRect':
+        # KiCad's macro: corner radius, then the centres of the four corner circles in order
+        r, c = a['params'][0], a['params'][1:9]
+        p = [(c[i], c[i + 1]) for i in range(0, 8, 2)]
+        return (a['shape'], math.dist(p[0], p[1]) + 2 * r, math.dist(p[1], p[2]) + 2 * r)
     return (a['shape'], None, None)
 
 
@@ -162,7 +170,7 @@ def verify_board(b, X):
         nets = {(p['ref'], p['num'], key(p['pos'])): p['net'] or 'N/C' for p in X['pads']}
         net_bad = [f['attrs'] for f in g.flashes if '.P' in f['attrs'] and
                    nets.get((*f['attrs']['.P'].split(',')[:2], key(f['pos']))) not in (f['attrs'].get('.N'), None)]
-        size_bad, macro = [], 0
+        size_bad, unsized = [], sum('.P' in r['attrs'] for r in g.regions)
         bypos = collections.defaultdict(list)
         for p in X['pads']:
             if side in p['layers']:
@@ -172,7 +180,7 @@ def verify_board(b, X):
                 continue
             shape, w, h = ap_dims(g, f['ap'])
             if w is None:
-                macro += 1
+                unsized += 1
                 continue
             cand = [p for p in bypos[key(f['pos'])] if (p['ref'], p['num']) == tuple(f['attrs']['.P'].split(',')[:2])]
             if not any(sorted((round(w, 4), round(h, 4))) == sorted((round(p['size'][0], 4), round(p['size'][1], 4)))
@@ -181,8 +189,8 @@ def verify_board(b, X):
         checks.append(check(f'{L}: every pad flashed at its position with its reference, pad number and net',
                             not miss and not extra and not net_bad, expected=len(exp), found=len(got),
                             missing=miss[:10], extra=extra[:10], net_mismatch=net_bad[:10]))
-        checks.append(check(f'{L}: pad aperture sizes equal the PCB pad sizes', not size_bad,
-                            compared=len(got) - macro, macro_apertures_not_sized=macro, differences=size_bad[:10]))
+        checks.append(check(f'{L}: pad aperture sizes equal the PCB pad sizes', not size_bad and not unsized,
+                            compared=len(got) - unsized, not_sized=unsized, differences=size_bad[:10]))
         vias = [(f['pos'][0], f['pos'][1], round(ap_dims(g, f['ap'])[1], 4)) for f in g.flashes
                 if g.apertures[f['ap']]['function'] == 'ViaPad']
         miss, extra = multiset_match([(v['pos'][0], v['pos'][1], round(v['width'], 4)) for v in X['vias']], vias)
@@ -226,6 +234,14 @@ def verify_board(b, X):
         checks.append(check(f'{L}: one opening per pad on the layer, none for the tented vias',
                             not miss and not extra and not g.draws, expected=len(exp), found=len(got),
                             draws=len(g.draws), missing=miss[:10], extra=extra[:10]))
+        opening = lambda w, h: None if w is None else tuple(sorted((round(w, 4), round(h, 4))))  # noqa: E731
+        exp = [(p['pos'][0], p['pos'][1], opening(*(s + 2 * e for s, e in zip(p['size'], p['growth'][side]))))
+               for p in X['pads'] if side in p['layers']]
+        got = [(f['pos'][0], f['pos'][1], opening(*ap_dims(g, f['ap'])[1:])) for f in g.flashes]
+        unsized = sum(s is None for _, _, s in got) + len(g.regions)
+        miss, extra = multiset_match(exp, got, tol=0.01)
+        checks.append(check(f'{L}: opening sizes equal the pad sizes plus the board\'s margin', not miss and not extra and not unsized,
+                            compared=len(got) - unsized, not_sized=unsized, missing=miss[:10], extra=extra[:10]))
     tented = all(not v['mask'] for v in X['vias'])
     checks.append(check('All vias tented on both sides (board setting)', tented and X['tenting'] == dict(front=True, back=True),
                         vias=len(X['vias']), tenting=X['tenting']))
@@ -402,6 +418,9 @@ def zone_refill(b, gb):
                  advisory=True, layers=res, regions=regions)
 
 
+# Nets left open on the bare board, one entry per open connection. Both are GND islands of the
+# original Eagle boards, joined through the wiring between the boards
+EXPECTED_OPEN = {'mainboard': ['GND'], 'ioboard': ['GND']}
 IGNORED_DRC = ('silk_over_copper', 'silk_overlap', 'silk_edge_clearance', 'track_dangling', 'lib_footprint_issues')
 
 
@@ -411,17 +430,24 @@ def drc_saved(b):
     d.mkdir(parents=True)
     for ext in ('kicad_pcb', 'kicad_pro'):
         shutil.copy(WORK / b / f'{b}.{ext}', d)
-    rep = {}
+    rep, raw = {}, {}
     for mode, extra in (('saved', []), ('refilled', ['--refill-zones'])):
         run([CLI, 'pcb', 'drc', '--format', 'json', '--units', 'mm', '--severity-all', *extra, '-o', d / f'{mode}.json',
              d / f'{b}.kicad_pcb'])
-        rep[mode] = [v for v in json.loads((d / f'{mode}.json').read_text())['violations'] if v['type'] not in IGNORED_DRC]
+        raw[mode] = json.loads((d / f'{mode}.json').read_text())
+        rep[mode] = [v for v in raw[mode]['violations'] if v['type'] not in IGNORED_DRC]
     rows = [dict(type=v['type'], description=v['description'],
                  items=[[i['description'], [i['pos']['x'], -i['pos']['y']]] for i in v['items']]) for v in rep['saved']]
-    return check('DRC of the saved copper as plotted (no zone refill): no clearance or other copper violation',
-                 not rep['saved'], violations=len(rep['saved']), types=dict(collections.Counter(v['type'] for v in rep['saved'])),
-                 first=rows[:30], violations_after_refill=len(rep['refilled']),
-                 ignored_types=list(IGNORED_DRC))
+    ends = [[i['description'] for i in u['items']] for u in raw['saved']['unconnected_items']]
+    nets = [sorted({re.search(r'\[([^\]]*)\]', e).group(1) for e in pair}) for pair in ends]
+    unconnected = check('DRC of the saved copper: open connections are only the ones the wiring closes',
+                        sorted(nets) == sorted([n] for n in EXPECTED_OPEN[b]), expected_nets=EXPECTED_OPEN[b], found=ends[:30])
+    ignored = collections.Counter(v['type'] for v in raw['saved']['violations'] if v['type'] in IGNORED_DRC)
+    copper = check('DRC of the saved copper as plotted (no zone refill): no clearance or other copper violation',
+                   not rep['saved'], violations=len(rep['saved']), types=dict(collections.Counter(v['type'] for v in rep['saved'])),
+                   first=rows[:30], violations_after_refill=len(rep['refilled']),
+                   ignored_types={t: ignored[t] for t in IGNORED_DRC})
+    return [copper, unconnected]
 
 
 def drc_minimums(b):
@@ -480,7 +506,7 @@ for b in BOARDS:
     checks += gchecks
     checks.append(comparison_sizes(b))
     checks.append(zone_refill(b, gb))
-    checks.append(drc_saved(b))
+    checks += drc_saved(b)
     rings = [p for p in X['pads'] if p['ring'] is not None]
     pr = min(rings, key=lambda p: p['ring'])
     vr = min(X['vias'], key=lambda v: v['width'] - v['drill'])
@@ -510,3 +536,5 @@ summary = {b: dict(passed=r['passed'], checks=len(r['checks']), blocking_failure
                    advisory_failures=[c['check'] for c in r['checks'] if not c['passed'] and c.get('advisory')])
            for b, r in report['boards'].items()}
 print(json.dumps(summary, indent=1))
+if any(r['blocking_failures'] for r in report['boards'].values()):
+    raise SystemExit(1)

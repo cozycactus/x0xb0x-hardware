@@ -15,10 +15,10 @@ Revision 29 added four SOT-363 chips to the mainboard, and revision 30 adds two 
 |---|---|
 | `<board>/gerbers/` | Gerber X2 (F/B copper, mask, paste, silkscreen, Edge_Cuts), Gerber job file, Excellon PTH and NPTH (metric), PDF drill maps, drill report: the fab upload |
 | `<board>/x0xb0x-<board>-rev30-fabrication.zip` | the same files zipped. Not in Git, like every ZIP here; `make_packages.py --zip-only` rebuilds it byte for byte from `gerbers/` (mainboard SHA-256 `f663404d…`, I/O `0bf7f34a…`, see `package-record.json`) |
-| `<board>/assembly/` | `<board>-bom.csv` (one row per reference: printed label, value, footprint, side, mount, notes) and `<board>-positions.csv` (kicad-cli, mm, both sides) |
+| `<board>/assembly/` | `<board>-bom.csv` (one row per reference: printed label, value, footprint, side, mount, notes; wrong or superseded KiCad values are corrected, with the KiCad value in the note) and `<board>-positions.csv` (kicad-cli, mm, both sides) |
 | `<board>/<board>-preview-{top,bottom}.png` | gerbv renders of copper, silkscreen, outline and holes (bottom mirrored) |
 | `<board>/FAB-NOTES.md` | stack-up, figures, Eagle differences, owner choices with recommendations |
-| `make_packages.py` | export (kicad-cli), BOM join, ZIPs, `package-record.json` (commands, input hashes, file hashes, kicad-cli statistics) |
+| `make_packages.py` | export (kicad-cli), BOM join and corrections (`--bom-only` rebuilds just the BOMs), ZIPs, `package-record.json` (commands, input hashes, file hashes, kicad-cli statistics) |
 | `extract_board.py` | reads pads, vias, tracks, zone fills, outline and footprints with KiCad's Python (read-only) |
 | `verify_packages.py` | re-imports every file and writes `verification.json` and the previews |
 
@@ -35,17 +35,17 @@ Revision 29 added four SOT-363 chips to the mainboard, and revision 30 adds two 
 
 ## Verification (`verification.json`)
 
-`verify_packages.py` runs 35 checks per board. All pass on the mainboard. On the I/O board 34 pass, and the one advisory check reports a fill that differs slightly from a fresh refill (below).
+`verify_packages.py` runs 40 checks per board and exits with status 1 if any but the advisory one fails. All pass on the mainboard. On the I/O board 39 pass, and the one advisory check reports a fill that differs slightly from a fresh refill (below).
 
 - **Against the board files** (KiCad's Python, read-only):
-  - Every copper pad is flashed at its position, with its reference, pad number, net and PCB pad size. That is 1203 through-hole pads per side and the chips' 30 SMD pads on the mainboard, and 229 top and 261 bottom on the I/O board. The SMD pads are rounded rectangles, flashed as macros, so their position is checked and their size is not.
+  - Every copper pad is flashed at its position, with its reference, pad number, net and PCB pad size. That is 1203 through-hole pads per side and the chips' 30 SMD pads on the mainboard, and 229 top and 261 bottom on the I/O board. The SMD pads are rounded rectangles, flashed as macros; their size is read from the macro's corners.
   - Every via, track and arc matches by ends, width and net, and the zone fill area per net is within 0.2 % of the saved fill.
-  - Each mask and paste layer has one opening per pad and none for the tented vias.
+  - Each mask and paste layer has one opening per pad, of the pad's size plus the board's margin, and none for the tented vias.
   - Every PTH and NPTH hole matches by position and size.
   - Edge_Cuts is one closed contour equal to the PCB outline, and the job file states 2 layers, 1.6 mm and the PCB edge size.
 - **Independent reader:** gerbv (it reports version v4.0) re-exports every non-empty Gerber and both drill files. Its output carries the same flashes, draw ends, regions (area within 0.01 %) and drill hits and sizes.
 - **Same output as the Eagle comparison:** every Gerber, drill and job file has the byte size of the export that the revision-30 comparison (`validation/models-review-30/fabrication-comparison/`) checked object by object against the original Eagle 4.13 boards, with the same PCB hashes. That comparison matches every original pad, via, drill, pour outline and silkscreen item, and every original track but the one split where a new track joins it. It lists the chips' additions, and three remaining differences, which are fab-note choices: via tenting, the NPTH stop frame and the IC25 mask corners.
-- **DRC of the copper as saved and plotted** (no zone refill, the board's own rules): no copper violation on either board.
+- **DRC of the copper as saved and plotted** (no zone refill, the board's own rules): no copper violation on either board. One connection per board is open on the bare copper, both on GND: the wiring between the boards joins them. Any other open connection fails the check.
 - **Measured minimums:** the smallest clearance, hole clearance, hole-to-hole and copper-to-edge distances come from KiCad's DRC. The rules are raised on a temporary copy until fewer than 199 violations remain, KiCad's per-type report limit.
 - **Zones:** `kicad-cli --check-zones` leaves the mainboard copper identical, so its saved fill is current. On the I/O board a refill adds about 1.9 mm² of pour in two places, near (50, 15–20) and (85, 35); the saved fill passes DRC and is not a fabrication issue (advisory).
 

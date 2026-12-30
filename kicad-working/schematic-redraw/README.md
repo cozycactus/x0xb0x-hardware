@@ -65,7 +65,7 @@ From the last run of `verify_redraw.py --mutation`, recorded in [docs/schematic-
 | ERC under the project rules | 0 violations | 0 violations |
 | DRC with parity | 341 violations, 1 unconnected, 127 parity. As at revision 27, except that the holes' 7 "extra footprint" warnings became 14 mismatches, on value and BOM flag, and that the chips add 6 silkscreen warnings | 254, 1, 45: the same as revision 27 |
 | Board file | The recorded revision 30 file, apart from its links; [compared with revision 29](../smd-sites/README.md) | Against revision 27, only 82 `path` lines differ |
-| Each footprint's symbol and link | 421, each with a symbol and linked to its own | 82, each with a symbol and linked to its own |
+| Each footprint's symbol and link | 423, each with a symbol and linked to its own | 82, each with a symbol and linked to its own |
 | File format and sheet instances | As KiCad 10.0.7 writes them, with pages in sheet order | The same |
 | One wire left out of each sheet in turn | The comparison failed on all 9 sheets | The comparison failed on all 3 sheets |
 

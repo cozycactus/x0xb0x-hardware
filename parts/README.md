@@ -8,7 +8,7 @@ Both lists are generated, so edit the scripts and not the lists:
 |---|---|
 | `scripts/bom_rows.py` | Holds every row. The block at its end overrides the rows above it with the Mouser re-read |
 | `scripts/report_template.md` | Holds the text around the table: rare parts, fit checks, open questions, limits |
-| `scripts/build_table.py` | Writes both lists and `work/table.md`, and checks every reference and quantity against the boards |
+| `scripts/build_table.py` | Writes both lists and `work/table.md`, and checks every reference, quantity, resistor value and capacitor value against the boards. On any error it writes nothing and exits with status 1 |
 | `scripts/extract_footprints.py` | Reads both KiCad boards into `work/footprints.json` |
 
 Rebuild from the repository root:

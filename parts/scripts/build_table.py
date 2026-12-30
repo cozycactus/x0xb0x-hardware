@@ -2,8 +2,9 @@
 
 Run from the repository root: python3 -I parts/scripts/build_table.py
 Reads work/footprints.json (written by extract_footprints.py) to check that
-every reference in the table exists on the KiCad boards and that the
-quantities add up.
+every reference in the table exists on the KiCad boards, that the quantities
+add up, and that each resistor and capacitor has the value the board gives.
+If anything is wrong it writes no file and exits with status 1.
 """
 import csv, json, re, sys
 from collections import Counter
@@ -57,6 +58,42 @@ uncovered = sorted(x for x in board_refs if not skip.match(x) and x not in seen)
 if uncovered:
     problems.append(f'board parts missing from the table: {uncovered}')
 
+# Values: the ordered resistor or capacitor against the board's value field.
+# The two differences are on purpose: board value, ordered value.
+CHOSEN = {'R106': (27e3, 24e3), 'R16': (100.0, 150.0)}
+BOARD_VALUE = {f['ref']: f['value'] for f in fps}
+
+
+def ohms(s):
+    m = re.match(r'([\d.]+) ?(k|MEG|M|ohm)?(?![\w.])', s, re.I)
+    return m and round(float(m[1]) * {'k': 1e3, 'm': 1e6}.get((m[2] or '')[:1].lower(), 1), 3)
+
+
+def farads(s):
+    """(uF, V or None) from '.1', '33nF', '10/16' (uF/V) or '10uF 16V'."""
+    m = re.match(r'([\d.]+)(nF|uF)?(?:/([\d.]+)| (\d+)V)?', s)
+    return m and (round(float(m[1]) * (1e-3 if m[2] == 'nF' else 1), 6), float(m[3] or m[4] or 0) or None)
+
+
+compared = 0
+for r in ROWS:
+    for x in expand(r['references']) if r.get('check_refs', True) else []:
+        board, order = BOARD_VALUE.get(x), r['description']
+        if x in ('R100A', 'R100B') or not re.match(r'[RC]\d', x) or board is None:
+            continue
+        compared += 1
+        if x[0] == 'R':
+            pair = (ohms(board), ohms(order))
+            ok = pair == CHOSEN.get(x, (pair[0], pair[0])) and None not in pair
+        else:
+            pair = b, o = farads(board), farads(order)
+            ok = bool(b and o) and b[0] == o[0] and (b[1] or 0) <= (o[1] or b[1] or 0)
+        if not ok:
+            problems.append(f"line {r['line']}: {x} is {board} on the board but {order} in the order")
+
+if problems:
+    sys.exit('Nothing written:\n' + '\n'.join(problems))
+
 with open(ROOT / 'x0xb0x-parts-order.csv', 'w', newline='') as fh:
     w = csv.DictWriter(fh, fieldnames=COLUMNS, extrasaction='ignore')
     w.writeheader()
@@ -96,8 +133,9 @@ summary += [f'| {k} | {lines_n[k]} | {parts_n[k]} | {v} |' for k, v in MEANING i
 assert sum(lines_n.values()) == sum(lines_n[k] for k, _ in MEANING)
 template = (ROOT / 'scripts' / 'report_template.md').read_text()
 (ROOT / 'x0xb0x-parts-order.md').write_text(
-    template.replace('<!-- TABLE -->', '\n'.join(lines)).replace('<!-- SUMMARY -->', '\n'.join(summary)))
+    template.replace('<!-- TABLE -->', '\n'.join(lines)).replace('<!-- SUMMARY -->', '\n'.join(summary))
+    .replace('<!-- ROWS -->', str(len(ROWS))))
 
 status = Counter(r['status'] for r in ROWS)
 print('rows', len(ROWS), dict(status))
-print('\n'.join(problems) if problems else 'reference/quantity check passed')
+print(f'references, quantities and {compared} resistor and capacitor values match the boards')

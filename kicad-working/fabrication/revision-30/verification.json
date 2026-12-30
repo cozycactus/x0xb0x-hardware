@@ -25,8 +25,8 @@
     {
      "check": "F_Cu: pad aperture sizes equal the PCB pad sizes",
      "passed": true,
-     "compared": 1203,
-     "macro_apertures_not_sized": 30,
+     "compared": 1233,
+     "not_sized": 0,
      "differences": []
     },
     {
@@ -70,7 +70,7 @@
      "check": "B_Cu: pad aperture sizes equal the PCB pad sizes",
      "passed": true,
      "compared": 1203,
-     "macro_apertures_not_sized": 0,
+     "not_sized": 0,
      "differences": []
     },
     {
@@ -107,11 +107,27 @@
      "extra": []
     },
     {
+     "check": "F_Mask: opening sizes equal the pad sizes plus the board's margin",
+     "passed": true,
+     "compared": 1240,
+     "not_sized": 0,
+     "missing": [],
+     "extra": []
+    },
+    {
      "check": "B_Mask: one opening per pad on the layer, none for the tented vias",
      "passed": true,
      "expected": 1210,
      "found": 1210,
      "draws": 0,
+     "missing": [],
+     "extra": []
+    },
+    {
+     "check": "B_Mask: opening sizes equal the pad sizes plus the board's margin",
+     "passed": true,
+     "compared": 1210,
+     "not_sized": 0,
      "missing": [],
      "extra": []
     },
@@ -125,11 +141,27 @@
      "extra": []
     },
     {
+     "check": "F_Paste: opening sizes equal the pad sizes plus the board's margin",
+     "passed": true,
+     "compared": 30,
+     "not_sized": 0,
+     "missing": [],
+     "extra": []
+    },
+    {
      "check": "B_Paste: one opening per pad on the layer, none for the tented vias",
      "passed": true,
      "expected": 0,
      "found": 0,
      "draws": 0,
+     "missing": [],
+     "extra": []
+    },
+    {
+     "check": "B_Paste: opening sizes equal the pad sizes plus the board's margin",
+     "passed": true,
+     "compared": 0,
+     "not_sized": 0,
      "missing": [],
      "extra": []
     },
@@ -465,12 +497,25 @@
      "types": {},
      "first": [],
      "violations_after_refill": 0,
-     "ignored_types": [
-      "silk_over_copper",
-      "silk_overlap",
-      "silk_edge_clearance",
-      "track_dangling",
-      "lib_footprint_issues"
+     "ignored_types": {
+      "silk_over_copper": 199,
+      "silk_overlap": 94,
+      "silk_edge_clearance": 0,
+      "track_dangling": 48,
+      "lib_footprint_issues": 199
+     }
+    },
+    {
+     "check": "DRC of the saved copper: open connections are only the ones the wiring closes",
+     "passed": true,
+     "expected_nets": [
+      "GND"
+     ],
+     "found": [
+      [
+       "PTH pad 8 [GND] of IC9",
+       "Track [GND] on B.Cu, length 30.0990 mm"
+      ]
      ]
     }
    ],
@@ -772,7 +817,7 @@
      "check": "F_Cu: pad aperture sizes equal the PCB pad sizes",
      "passed": true,
      "compared": 229,
-     "macro_apertures_not_sized": 0,
+     "not_sized": 0,
      "differences": []
     },
     {
@@ -816,7 +861,7 @@
      "check": "B_Cu: pad aperture sizes equal the PCB pad sizes",
      "passed": true,
      "compared": 261,
-     "macro_apertures_not_sized": 0,
+     "not_sized": 0,
      "differences": []
     },
     {
@@ -853,11 +898,27 @@
      "extra": []
     },
     {
+     "check": "F_Mask: opening sizes equal the pad sizes plus the board's margin",
+     "passed": true,
+     "compared": 229,
+     "not_sized": 0,
+     "missing": [],
+     "extra": []
+    },
+    {
      "check": "B_Mask: one opening per pad on the layer, none for the tented vias",
      "passed": true,
      "expected": 261,
      "found": 261,
      "draws": 0,
+     "missing": [],
+     "extra": []
+    },
+    {
+     "check": "B_Mask: opening sizes equal the pad sizes plus the board's margin",
+     "passed": true,
+     "compared": 261,
+     "not_sized": 0,
      "missing": [],
      "extra": []
     },
@@ -871,11 +932,27 @@
      "extra": []
     },
     {
+     "check": "F_Paste: opening sizes equal the pad sizes plus the board's margin",
+     "passed": true,
+     "compared": 0,
+     "not_sized": 0,
+     "missing": [],
+     "extra": []
+    },
+    {
      "check": "B_Paste: one opening per pad on the layer, none for the tented vias",
      "passed": true,
      "expected": 32,
      "found": 32,
      "draws": 0,
+     "missing": [],
+     "extra": []
+    },
+    {
+     "check": "B_Paste: opening sizes equal the pad sizes plus the board's margin",
+     "passed": true,
+     "compared": 32,
+     "not_sized": 0,
      "missing": [],
      "extra": []
     },
@@ -1252,12 +1329,25 @@
      "types": {},
      "first": [],
      "violations_after_refill": 0,
-     "ignored_types": [
-      "silk_over_copper",
-      "silk_overlap",
-      "silk_edge_clearance",
-      "track_dangling",
-      "lib_footprint_issues"
+     "ignored_types": {
+      "silk_over_copper": 199,
+      "silk_overlap": 17,
+      "silk_edge_clearance": 31,
+      "track_dangling": 7,
+      "lib_footprint_issues": 82
+     }
+    },
+    {
+     "check": "DRC of the saved copper: open connections are only the ones the wiring closes",
+     "passed": true,
+     "expected_nets": [
+      "GND"
+     ],
+     "found": [
+      [
+       "PTH pad S [GND] of MIXOUT0",
+       "Track [GND] on B.Cu, length 4.4730 mm"
+      ]
      ]
     }
    ],
